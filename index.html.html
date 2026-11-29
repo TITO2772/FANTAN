@@ -1,0 +1,489 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANTAN</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ padding:20px;
+ font-family:Arial,sans-serif;
+ background:#f3f4f6;
+ color:#171717;
+}
+
+.container{
+ max-width:560px;
+ margin:auto;
+ background:white;
+ padding:24px;
+ border-radius:18px;
+ box-shadow:0 5px 25px #00000015;
+}
+
+h1{
+ text-align:center;
+ color:#b91c1c;
+ font-size:34px;
+ margin-bottom:5px;
+}
+
+.subtitulo{
+ text-align:center;
+ color:#666;
+ margin-bottom:25px;
+}
+
+input{
+ width:100%;
+ padding:17px;
+ font-size:28px;
+ text-align:center;
+ border:2px solid #d1d5db;
+ border-radius:10px;
+ margin:12px 0;
+ letter-spacing:8px;
+ background:#fafafa;
+ color:#111;
+}
+
+input:focus{
+ outline:none;
+ border-color:#b91c1c;
+}
+
+button{
+ border:0;
+ border-radius:9px;
+ padding:14px;
+ margin:5px;
+ font-size:14px;
+ font-weight:bold;
+ cursor:pointer;
+ background:#b91c1c;
+ color:white;
+}
+
+button:hover{opacity:.85}
+
+.secondary{background:#171717}
+.blue{background:#444}
+.red{background:#171717}
+
+.resultado,.historial-item{
+ background:#f3f4f6;
+ border:1px solid #e5e7eb;
+ padding:13px;
+ margin:9px 0;
+ border-radius:9px;
+}
+
+.total{
+ color:#b91c1c;
+ font-size:26px;
+ font-weight:bold;
+}
+
+small{color:#666}
+
+hr{
+ border:0;
+ border-top:1px solid #ddd;
+ margin:25px 0;
+}
+
+h2{
+ color:#222;
+ font-size:20px;
+}
+
+.pie{
+ text-align:center;
+ color:#888;
+ font-size:12px;
+ margin-top:25px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>FANTAN</h1>
+<p class="subtitulo">🤖 Tu asistente numérico</p>
+
+<p style="text-align:center">
+Ingresa los números 1, 2, 3 y 4
+</p>
+
+<input
+ id="entrada"
+ maxlength="4"
+ inputmode="numeric"
+ placeholder="1234"
+ autocomplete="off"
+>
+
+<div style="text-align:center">
+<button onclick="consultar()">CONSULTAR</button>
+<button class="secondary" onclick="limpiar()">BORRAR</button>
+</div>
+
+<div id="resultado"></div>
+
+<div style="text-align:center">
+<button class="blue" onclick="copiar()">
+COPIAR RESULTADO
+</button>
+</div>
+
+<hr>
+
+<h2>📚 Historial de consultas</h2>
+
+<div id="historial"></div>
+
+<div style="text-align:center">
+<button class="red" onclick="borrarHistorial()">
+BORRAR HISTORIAL
+</button>
+</div>
+
+<div class="pie">
+FANTAN · Mi bot numérico
+</div>
+
+</div>
+
+<script>
+
+// ==========================
+// REGLAS DE LAS SEIS CASILLAS
+// ==========================
+
+const reglas = [
+
+/* CASILLA 1 */
+{
+"1234":"124","1243":"124","1324":"124",
+"1342":"124","1423":"124","1432":"124",
+"3214":"234","3124":"234","3142":"234",
+"3421":"234","3412":"234","3241":"234",
+"2134":"123","2143":"123","2314":"123",
+"2341":"123","2413":"123","2431":"123",
+"4231":"134","4213":"134","4321":"134",
+"4312":"134","4123":"134","4132":"134"
+},
+
+/* CASILLA 2 */
+{
+"1234":"124","1324":"124","2134":"124",
+"2314":"124","3124":"124","3214":"124",
+"1342":"234","1432":"234","3142":"234",
+"3412":"234","4132":"234","4312":"234",
+"2341":"123","2431":"123","3241":"123",
+"3421":"123","4231":"123","4321":"123",
+"1243":"134","1423":"134","2143":"134",
+"2413":"134","4123":"134","4213":"134"
+},
+
+/* CASILLA 3 */
+{
+"1234":"123","1324":"123","2134":"123",
+"1342":"123","1243":"123","2143":"123",
+"2314":"234","3214":"234","2341":"234",
+"2431":"234","3241":"234","2413":"234",
+"3124":"134","3142":"134","3412":"134",
+"4312":"134","3421":"134","4321":"134",
+"1432":"124","4132":"124","4231":"124",
+"1423":"124","4123":"124","4213":"124"
+},
+
+/* CASILLA 4 */
+{
+"1234":"123","1324":"123","3124":"123",
+"3214":"123","3241":"123","1243":"123",
+"2134":"124","4132":"124","2143":"124",
+"2413":"124","4123":"124","4213":"124",
+"2314":"234","4312":"234","2341":"234",
+"2431":"234","4231":"234","4321":"234",
+"1342":"134","1432":"134","3142":"134",
+"3412":"134","3421":"134","1423":"134"
+},
+
+/* CASILLA 5 */
+{
+"1234":"123","2134":"123","3124":"123",
+"3142":"123","1243":"123","2143":"123",
+"1324":"134","1342":"134","3412":"134",
+"4312":"134","3421":"134","4321":"134",
+"2314":"234","3214":"234","2341":"234",
+"3241":"234","4231":"234","4213":"234",
+"1432":"124","4132":"124","2431":"124",
+"1423":"124","2413":"124","4123":"124"
+},
+
+/* CASILLA 6 */
+{
+"1234":"234","1324":"234","2134":"234",
+"2314":"234","3124":"234","3214":"234",
+"1342":"124","1432":"124","3142":"124",
+"3412":"124","4132":"124","4312":"124",
+"2341":"134","2431":"134","3241":"134",
+"3421":"134","4231":"134","4321":"134",
+"1243":"123","1423":"123","2143":"123",
+"2413":"123","4123":"123","4213":"123"
+}
+
+];
+
+let ultimoTexto = "";
+
+// ==========================
+// HISTORIAL
+// ==========================
+
+function leerHistorial(){
+ try{
+  return JSON.parse(
+   localStorage.getItem("historialFANTAN") || "[]"
+  );
+ }catch(e){
+  return [];
+ }
+}
+
+// ==========================
+// CONSULTAR
+// ==========================
+
+function consultar(){
+
+ const numero =
+ document.getElementById("entrada").value.trim();
+
+ const salida =
+ document.getElementById("resultado");
+
+ if(!/^[1-4]{4}$/.test(numero) ||
+    new Set(numero).size !== 4){
+
+  salida.innerHTML =
+  "<p>Debes ingresar 1, 2, 3 y 4 una sola vez.</p>";
+
+  return;
+ }
+
+ const respuestas = reglas.map((casilla,i)=>({
+  casilla:i+1,
+  respuesta:casilla[numero] || null
+ }));
+
+ const conteo={};
+
+ respuestas.forEach(x=>{
+  if(x.respuesta){
+   conteo[x.respuesta] =
+   (conteo[x.respuesta] || 0)+1;
+  }
+ });
+
+ let html="<h2>📋 Respuestas por casilla</h2>";
+
+ respuestas.forEach(x=>{
+  html+=`
+   <div class="resultado">
+    Casilla ${x.casilla}:
+    <b>${x.respuesta || "PENDIENTE"}</b>
+   </div>
+  `;
+ });
+
+ html+="<h2>📊 Resultados agrupados</h2>";
+
+ const orden=Object.entries(conteo).sort(
+  (a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])
+ );
+
+ orden.forEach(([r,c])=>{
+  html+=`
+   <div class="resultado">
+    <span class="total">${r}</span>
+    <b> — ${c} ${c===1?"vez":"veces"}</b>
+   </div>
+  `;
+ });
+
+ // Contar en cuántas respuestas aparece cada número.
+ const frecuenciaNumeros={"1":0,"2":0,"3":0,"4":0};
+
+ respuestas.forEach(x=>{
+  if(x.respuesta){
+   for(const digito of x.respuesta){
+    frecuenciaNumeros[digito]++;
+   }
+  }
+ });
+
+ html+="<h2>🔢 Frecuencia de cada número</h2>";
+ Object.entries(frecuenciaNumeros).forEach(([numero,cantidad])=>{
+  html+=`
+   <div class="resultado">
+    <span class="total">${numero}</span>
+    <b> — salió en ${cantidad} ${cantidad===1?"respuesta":"respuestas"}</b>
+   </div>
+  `;
+ });
+
+ salida.innerHTML=html;
+
+ ultimoTexto=
+ "FANTAN\nEntrada: "+numero+"\n"+
+ respuestas.map(x=>
+  "Casilla "+x.casilla+": "+(x.respuesta||"Pendiente")
+ ).join("\n")+
+ "\n\nRESULTADOS AGRUPADOS\n"+
+ orden.map(([r,c])=>
+  r+" — "+c+" "+(c===1?"vez":"veces")
+ ).join("\n");
+
+ const historial=leerHistorial();
+
+ historial.unshift({
+  numero,
+  respuestas,
+  conteo,
+  fecha:new Date().toLocaleString("es-CO")
+ });
+
+ try{
+  localStorage.setItem(
+   "historialFANTAN",
+   JSON.stringify(historial.slice(0,100))
+  );
+ }catch(e){
+  alert("No se pudo guardar el historial.");
+ }
+
+ mostrarHistorial();
+}
+
+// ==========================
+// BORRAR CONSULTA
+// ==========================
+
+function limpiar(){
+
+ document.getElementById("entrada").value="";
+ document.getElementById("resultado").innerHTML="";
+ ultimoTexto="";
+
+}
+
+// ==========================
+// COPIAR RESULTADOS
+// ==========================
+
+async function copiar(){
+
+ if(!ultimoTexto){
+  alert("Primero realiza una consulta.");
+  return;
+ }
+
+ try{
+  await navigator.clipboard.writeText(ultimoTexto);
+  alert("¡Resultados copiados!");
+ }catch(e){
+
+  const area=document.createElement("textarea");
+  area.value=ultimoTexto;
+
+  document.body.appendChild(area);
+  area.select();
+
+  const ok=document.execCommand("copy");
+  area.remove();
+
+  alert(ok?"¡Resultados copiados!":"No se pudo copiar.");
+
+ }
+}
+
+// ==========================
+// MOSTRAR HISTORIAL
+// ==========================
+
+function mostrarHistorial(){
+
+ const contenedor=document.getElementById("historial");
+ const datos=leerHistorial();
+
+ if(!datos.length){
+  contenedor.innerHTML=
+  "<p>No hay consultas guardadas.</p>";
+  return;
+ }
+
+ contenedor.innerHTML=datos.map((x,i)=>{
+
+  const resumen=Object.entries(x.conteo)
+   .sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]))
+   .map(([r,c])=>r+" × "+c)
+   .join(" | ");
+
+  return `
+   <div class="historial-item">
+    <b>Entrada: ${x.numero}</b><br>
+    <small>${x.fecha}</small>
+    <p>${resumen}</p>
+    <button class="secondary"
+     onclick="recuperar(${i})">VER</button>
+   </div>
+  `;
+
+ }).join("");
+
+}
+
+// ==========================
+// RECUPERAR CONSULTA
+// ==========================
+
+function recuperar(i){
+
+ const x=leerHistorial()[i];
+
+ if(!x)return;
+
+ document.getElementById("entrada").value=x.numero;
+
+ consultar();
+
+}
+
+// ==========================
+// BORRAR HISTORIAL
+// ==========================
+
+function borrarHistorial(){
+
+ if(confirm("¿Seguro que quieres borrar todo el historial?")){
+
+  localStorage.removeItem("historialFANTAN");
+  mostrarHistorial();
+
+ }
+
+}
+
+mostrarHistorial();
+
+</script>
+</body>
+</html>
